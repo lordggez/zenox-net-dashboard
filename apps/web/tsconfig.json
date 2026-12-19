@@ -1,6 +1,7 @@
+
 {
   /**
-   * Next.js 15 App Router TypeScript config.
+   * Next.js App Router TypeScript config.
    * Extends the root base config and adds path aliases + DOM libs.
    */
   "extends": "../../tsconfig.json",
@@ -16,7 +17,6 @@
         "name": "next"
       }
     ],
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     },

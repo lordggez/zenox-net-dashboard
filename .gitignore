@@ -1,3 +1,4 @@
+
 # Dependencies
 node_modules
 .pnpm-store
@@ -15,7 +16,7 @@ build
 .env
 .env.local
 .env.*.local
-# .env.example is intentionally NOT ignored — it's safe to commit
+/apps/web/.env.local
 
 # Editor
 .vscode/*
@@ -37,7 +38,7 @@ Thumbs.db
 npm-debug.log*
 pnpm-debug.log*
 
-# Prisma generated client (generated at install/build time via prisma generate)
+# Prisma generated client
 packages/database/src/generated
 
 # TypeScript cache
