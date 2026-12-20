@@ -23,7 +23,6 @@ export default function ServerSelectionPage() {
   const [guilds, setGuilds] = useState<Guild[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -40,7 +39,9 @@ export default function ServerSelectionPage() {
           throw new Error(data.error || "unexpected_error");
         }
 
-        if (active) setGuilds(data.guilds ?? []);
+        if (active) {
+          setGuilds(data.guilds ?? []);
+        }
       } catch (err) {
         if (active) {
           setError(
@@ -59,10 +60,6 @@ export default function ServerSelectionPage() {
     };
   }, []);
 
-  const filteredGuilds = guilds.filter((guild) =>
-    guild.name.toLowerCase().includes(search.toLowerCase())
-  );
-
   function addBot(guildId: string) {
     const params = new URLSearchParams({
       client_id: "1576704580279075129",
@@ -76,293 +73,412 @@ export default function ServerSelectionPage() {
       `https://discord.com/oauth2/authorize?${params.toString()}`;
   }
 
+  function openGuild(guild: Guild) {
+    if (guild.botPresent === true) {
+      router.push(`/dashboard/${guild.id}`);
+      return;
+    }
+
+    if (guild.botPresent === false) {
+      addBot(guild.id);
+    }
+  }
+
   return (
-    <main
-      dir="rtl"
-      className="min-h-screen bg-[#090E1C] text-white"
-    >
+    <main className="zenox-server-page">
       <style>{`
-        @keyframes zenox-gradient-flow {
-          0% {
-            background-position: 0% 50%;
-          }
-          50% {
-            background-position: 100% 50%;
-          }
-          100% {
-            background-position: 0% 50%;
-          }
+        .zenox-server-page {
+          min-height: 100vh;
+          background: #040d18;
+          color: #ffffff;
+          padding: 70px 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
-        @keyframes zenox-shine {
-          0% {
-            transform: translateX(-180%) skewX(-22deg);
-          }
-          100% {
-            transform: translateX(450%) skewX(-22deg);
-          }
+        .zenox-server-container {
+          width: 100%;
+          max-width: 1020px;
+          margin: 0 auto;
         }
 
-        @keyframes zenox-glow {
-          0%, 100% {
-            box-shadow: 0 3px 12px rgba(34,197,94,.16);
-          }
-          50% {
-            box-shadow:
-              0 3px 22px rgba(34,197,94,.32),
-              0 0 12px rgba(187,247,208,.25);
-          }
+        .zenox-server-heading {
+          margin: 0;
+          color: #ffffff;
+          font-size: 30px;
+          line-height: 1.2;
+          font-weight: 750;
+          letter-spacing: -0.8px;
+          text-align: left;
         }
 
-        .zenox-add-button {
-          position: relative;
-          isolation: isolate;
+        .zenox-server-subtitle {
+          margin-top: 8px;
+          color: #7d8b9c;
+          font-size: 14px;
+          text-align: left;
+        }
+
+        .zenox-server-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 19px;
+          margin-top: 29px;
+        }
+
+        .zenox-server-card {
+          min-width: 0;
+          min-height: 96px;
+          width: 100%;
+          padding: 18px 20px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 14px;
+          text-align: left;
+          direction: ltr;
+
+          background: #0c2036;
+          border: 1px solid #142d49;
+          border-radius: 12px;
+
+          color: #ffffff;
+          font-family: inherit;
+          cursor: pointer;
+
+          transition:
+            background 150ms ease,
+            border-color 150ms ease;
+        }
+
+        .zenox-server-card:not(:disabled):hover {
+          background: #0f2742;
+          border-color: #1e436b;
+        }
+
+        .zenox-server-card:focus-visible {
+          outline: 2px solid #3b82f6;
+          outline-offset: 3px;
+        }
+
+        .zenox-server-card:disabled {
+          cursor: default;
+          opacity: 1;
+        }
+
+        .zenox-server-info {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex: 1;
+          min-width: 0;
+        }
+
+        .zenox-server-avatar {
+          height: 44px;
+          width: 44px;
+          flex-shrink: 0;
           overflow: hidden;
-          min-height: 44px;
+          border-radius: 50%;
+          background: #071320;
+          border: 1px solid #1a3552;
+          display: grid;
+          place-items: center;
+          color: #dbeafe;
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .zenox-server-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .zenox-server-details {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .zenox-server-name {
+          color: #ffffff;
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .zenox-server-id {
+          margin-top: 3px;
+          color: #7d8b9c;
+          font-size: 12px;
+          line-height: 1.4;
+        }
+
+        .zenox-server-action {
+          flex-shrink: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          justify-content: center;
+          gap: 4px;
+          text-align: right;
+        }
+
+        .zenox-added-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 5px 12px;
+          border-radius: 9999px;
+          background: #0b3b34;
+          border: 1px solid #145c4f;
+          color: #4ade80;
+          font-size: 12px;
+          font-weight: 500;
+          white-space: nowrap;
+        }
+
+        .zenox-added-dot {
+          width: 6px;
+          height: 6px;
+          flex-shrink: 0;
+          border-radius: 50%;
+          background: #22c55e;
+        }
+
+        .zenox-not-added {
+          color: #7d8b9c;
+          font-size: 11.5px;
+          white-space: nowrap;
+        }
+
+        .zenox-add-text {
+          font-size: 12px;
+          font-weight: 650;
+          white-space: nowrap;
+
           background: linear-gradient(
-            110deg,
-            #F0FFF4 0%,
-            #BBF7D0 20%,
-            #4ADE80 42%,
-            #16A34A 60%,
-            #ECFDF5 80%,
-            #86EFAC 100%
+            100deg,
+            #ffffff 0%,
+            #dcfce7 35%,
+            #4ade80 75%,
+            #16a34a 100%
           );
-          background-size: 300% 300%;
-          background-position: 0% 50%;
-          color: #064E3B;
-          border: 1px solid rgba(187,247,208,.8);
-          animation:
-            zenox-gradient-flow 3s ease-in-out infinite,
-            zenox-glow 2.5s ease-in-out infinite;
-          transition: filter .2s ease, transform .2s ease;
+
+          background-clip: text;
+          -webkit-background-clip: text;
+          color: transparent;
         }
 
-        .zenox-add-button::after {
-          content: "";
-          position: absolute;
-          z-index: 0;
-          top: -50%;
-          bottom: -50%;
-          left: 0;
-          width: 28%;
-          pointer-events: none;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(255,255,255,.25),
-            rgba(255,255,255,.95),
-            rgba(255,255,255,.25),
-            transparent
-          );
-          animation: zenox-shine 2.2s ease-in-out infinite;
+        .zenox-server-card:not(:disabled):hover .zenox-add-text {
+          filter: brightness(1.15);
         }
 
-        .zenox-add-button > span {
-          position: relative;
-          z-index: 1;
+        .zenox-pending {
+          color: #a5b4c3;
+          font-size: 11.5px;
+          white-space: nowrap;
         }
 
-        .zenox-add-button:hover {
-          filter: brightness(1.08);
-          transform: translateY(-2px);
+        .zenox-loading,
+        .zenox-empty,
+        .zenox-error {
+          margin-top: 29px;
+          padding: 35px 20px;
+          border-radius: 12px;
+          border: 1px solid #142d49;
+          background: #0c2036;
+          text-align: center;
+          color: #7d8b9c;
+          font-size: 14px;
         }
 
-        .zenox-add-button:active {
-          transform: scale(.98);
+        .zenox-error {
+          color: #fca5a5;
         }
 
-        @media (prefers-reduced-motion: reduce) {
-          .zenox-add-button,
-          .zenox-add-button::after {
-            animation: none;
+        .zenox-login-button {
+          margin-top: 18px;
+          padding: 10px 18px;
+          border-radius: 8px;
+          background: #2563eb;
+          color: white;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        @media (max-width: 900px) {
+          .zenox-server-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 600px) {
+          .zenox-server-page {
+            padding: 45px 16px;
           }
 
-          .zenox-add-button {
-            background-position: 50% 50%;
+          .zenox-server-grid {
+            grid-template-columns: 1fr;
+            gap: 13px;
+          }
+
+          .zenox-server-heading {
+            font-size: 26px;
+          }
+
+          .zenox-server-card {
+            padding: 16px;
+            gap: 10px;
+          }
+
+          .zenox-server-avatar {
+            width: 42px;
+            height: 42px;
+          }
+
+          .zenox-server-name {
+            font-size: 13px;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .zenox-server-card {
+            padding: 13px;
+            gap: 8px;
+          }
+
+          .zenox-server-info {
+            gap: 9px;
+          }
+
+          .zenox-server-action {
+            gap: 3px;
+          }
+
+          .zenox-add-text {
+            font-size: 11px;
           }
         }
       `}</style>
 
-      <header className="border-b border-white/[0.08] bg-[#0C1323]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
-          <a href="/" className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 text-xl font-black">
-              Z
-            </div>
+      <section className="zenox-server-container" dir="ltr">
+        <header>
+          <h1 className="zenox-server-heading">
+            Select a Server
+          </h1>
 
-            <div>
-              <h1 className="text-sm font-black">
-                么 ᴢᴇɴᴏx・ɴᴇᴛ 么
-              </h1>
-              <p className="mt-1 text-[9px] tracking-[3px] text-blue-300/60">
-                NEXUS DASHBOARD
-              </p>
-            </div>
-          </a>
-
-          <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-[10px] font-bold text-emerald-300">
-            DISCORD CONNECTED
-          </span>
-        </div>
-      </header>
-
-      <section className="mx-auto max-w-5xl px-5 py-12">
-        <div className="mb-9">
-          <p className="mb-3 text-xs font-bold tracking-widest text-blue-400">
-            ZENOX NEXUS
+          <p className="zenox-server-subtitle">
+            Available servers: {loading ? "..." : guilds.length}
           </p>
-
-          <h2 className="text-3xl font-black sm:text-4xl">
-            اختر سيرفرك
-          </h2>
-
-          <p className="mt-3 text-sm text-slate-400">
-            اختر سيرفر Discord الذي تريد إدارته باستخدام ZENOX.
-          </p>
-
-          <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3">
-              <span className="text-xs text-slate-400">
-                السيرفرات المتاحة
-              </span>
-              <p className="mt-1 text-2xl font-black text-blue-300">
-                {loading ? "..." : guilds.length}
-              </p>
-            </div>
-
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="ابحث عن سيرفر..."
-              className="w-full rounded-xl border border-white/10 bg-[#111A2B] px-4 py-3 text-sm outline-none transition focus:border-blue-500 sm:w-64"
-            />
-          </div>
-        </div>
+        </header>
 
         {loading && (
-          <div className="rounded-2xl border border-white/10 bg-[#111A2B] px-5 py-16 text-center text-sm text-slate-400">
-            جاري تحميل السيرفرات...
+          <div className="zenox-loading">
+            Loading servers...
           </div>
         )}
 
         {!loading && error && (
-          <div className="rounded-2xl border border-red-400/20 bg-red-400/5 p-8 text-center">
-            <p className="font-bold text-red-300">
-              تعذر تحميل السيرفرات
-            </p>
-
-            <p className="mt-3 text-sm text-slate-400">
-              {error}
-            </p>
+          <div className="zenox-error">
+            <p>Could not load your servers.</p>
+            <p style={{ marginTop: 8 }}>{error}</p>
 
             {error === "discord_login_required" && (
               <button
+                type="button"
+                className="zenox-login-button"
                 onClick={() =>
                   signIn("discord", {
                     redirectTo: "/dashboard/servers",
                   })
                 }
-                className="mt-5 rounded-xl bg-blue-600 px-6 py-3 font-bold"
               >
-                ربط حساب Discord
+                Connect Discord
               </button>
             )}
           </div>
         )}
 
-        {!loading && !error && filteredGuilds.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-[#111A2B] py-16 text-center text-slate-400">
-            لا توجد سيرفرات مطابقة.
+        {!loading && !error && guilds.length === 0 && (
+          <div className="zenox-empty">
+            No servers available.
           </div>
         )}
 
-        {!loading && !error && (
-          <div className="space-y-4">
-            {filteredGuilds.map((guild) => (
-              <article
+        {!loading && !error && guilds.length > 0 && (
+          <div className="zenox-server-grid">
+            {guilds.map((guild) => (
+              <button
                 key={guild.id}
-                className="rounded-2xl border border-white/[0.09] bg-[#111A2B] p-5 transition duration-200 hover:border-blue-500/40 hover:bg-[#151F33] sm:p-6"
+                type="button"
+                disabled={guild.botPresent === null}
+                onClick={() => openGuild(guild)}
+                aria-label={
+                  guild.botPresent === true
+                    ? `Open dashboard for ${guild.name}`
+                    : guild.botPresent === false
+                      ? `Add ZENOX to ${guild.name}`
+                      : `Verification pending for ${guild.name}`
+                }
+                className="zenox-server-card"
               >
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 items-center gap-4">
+                <div className="zenox-server-info">
+                  <div className="zenox-server-avatar">
                     {guild.iconUrl ? (
                       <img
                         src={guild.iconUrl}
                         alt=""
-                        className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/10 sm:h-[76px] sm:w-[76px]"
                       />
                     ) : (
-                      <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 text-2xl font-black sm:h-[76px] sm:w-[76px]">
-                        {guild.name.slice(0, 1)}
-                      </div>
+                      <span>
+                        {guild.name.slice(0, 2).toUpperCase()}
+                      </span>
                     )}
+                  </div>
 
-                    <div className="min-w-0">
-                      <h3 className="truncate text-base font-bold sm:text-lg">
-                        {guild.name}
-                      </h3>
+                  <div className="zenox-server-details">
+                    <div
+                      className="zenox-server-name"
+                      dir="auto"
+                    >
+                      {guild.name}
+                    </div>
 
-                      <p className="mt-2 text-xs text-slate-500">
-                        ID: {guild.id.slice(-4)}
-                      </p>
+                    <div className="zenox-server-id">
+                      ID: {guild.id.slice(-4)}
                     </div>
                   </div>
-
-                  <div className="flex shrink-0 flex-col gap-3 sm:min-w-[210px] sm:items-end">
-                    <span
-                      className={`inline-flex items-center gap-2 self-start rounded-full border px-4 py-2 text-xs font-bold sm:self-end ${
-                        guild.botPresent === true
-                          ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                          : guild.botPresent === false
-                            ? "border-red-400/20 bg-red-400/10 text-red-300"
-                            : "border-amber-400/20 bg-amber-400/10 text-amber-300"
-                      }`}
-                    >
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          guild.botPresent === true
-                            ? "bg-emerald-400"
-                            : guild.botPresent === false
-                              ? "bg-red-400"
-                              : "bg-amber-400"
-                        }`}
-                      />
-
-                      {guild.botPresent === true
-                        ? "متصل"
-                        : guild.botPresent === false
-                          ? "غير موجود"
-                          : "بانتظار تحقق"}
-                    </span>
-
-                    {guild.botPresent === true ? (
-                      <button
-                        onClick={() =>
-                          router.push(`/dashboard/${guild.id}`)
-                        }
-                        className="w-full rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold transition hover:bg-blue-500"
-                      >
-                        فتح لوحة السيرفر ←
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => addBot(guild.id)}
-                        className="zenox-add-button w-full rounded-xl px-4 py-2.5 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111A2B]"
-                      >
-                        <span>+ إضافة ZENOX إلى السيرفر</span>
-                      </button>
-                    )}
-                  </div>
                 </div>
-              </article>
+
+                <div className="zenox-server-action">
+                  {guild.botPresent === true ? (
+                    <span className="zenox-added-badge">
+                      <span className="zenox-added-dot" />
+                      Added
+                    </span>
+                  ) : guild.botPresent === false ? (
+                    <>
+                      <span className="zenox-not-added">
+                        Not added
+                      </span>
+
+                      <span className="zenox-add-text">
+                        + Add ZENOX
+                      </span>
+                    </>
+                  ) : (
+                    <span className="zenox-pending">
+                      Pending verification
+                    </span>
+                  )}
+                </div>
+              </button>
             ))}
           </div>
         )}
-
-        <p className="mt-8 text-center text-xs text-slate-600">
-          么 ᴢᴇɴᴏx・ɴᴇᴛ 么 · NEXUS DASHBOARD
-        </p>
       </section>
     </main>
   );
