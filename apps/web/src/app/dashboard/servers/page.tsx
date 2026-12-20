@@ -81,6 +81,71 @@ export default function ServerSelectionPage() {
       dir="rtl"
       className="min-h-screen bg-[#090E1C] text-white"
     >
+      <style>{`
+        @keyframes zenoxAddBotGradient {
+          0% {
+            background-position: 0% 50%;
+          }
+          50% {
+            background-position: 100% 50%;
+          }
+          100% {
+            background-position: 0% 50%;
+          }
+        }
+
+        @keyframes zenoxAddBotGlow {
+          0%, 100% {
+            box-shadow:
+              0 0 10px rgba(34, 197, 94, 0.12),
+              0 4px 15px rgba(22, 163, 74, 0.10);
+          }
+          50% {
+            box-shadow:
+              0 0 22px rgba(34, 197, 94, 0.28),
+              0 4px 24px rgba(22, 163, 74, 0.20);
+          }
+        }
+
+        .zenox-add-bot-button {
+          background-image: linear-gradient(
+            115deg,
+            #f0fff4 0%,
+            #bbf7d0 20%,
+            #4ade80 42%,
+            #16a34a 60%,
+            #dcfce7 80%,
+            #86efac 100%
+          );
+          background-size: 250% 250%;
+          background-position: 0% 50%;
+          animation:
+            zenoxAddBotGradient 4s ease-in-out infinite,
+            zenoxAddBotGlow 3s ease-in-out infinite;
+          color: #064e3b;
+          border: 1px solid rgba(187, 247, 208, 0.65);
+          transition:
+            transform 200ms ease,
+            filter 200ms ease;
+        }
+
+        .zenox-add-bot-button:hover {
+          filter: brightness(1.08);
+          transform: translateY(-2px);
+        }
+
+        .zenox-add-bot-button:active {
+          transform: translateY(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .zenox-add-bot-button {
+            animation: none;
+            background-position: 50% 50%;
+          }
+        }
+      `}</style>
+
       <header className="border-b border-white/[0.08] bg-[#0C1323]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
           <a href="/" className="flex items-center gap-3">
@@ -148,6 +213,7 @@ export default function ServerSelectionPage() {
             <p className="font-bold text-red-300">
               تعذر تحميل السيرفرات
             </p>
+
             <p className="mt-3 text-sm text-slate-400">
               {error}
             </p>
@@ -228,7 +294,7 @@ export default function ServerSelectionPage() {
                       {guild.botPresent === true
                         ? "متصل"
                         : guild.botPresent === false
-                          ? "غير مضاف"
+                          ? "غير موجود"
                           : "بانتظار تحقق"}
                     </span>
 
@@ -244,7 +310,7 @@ export default function ServerSelectionPage() {
                     ) : (
                       <button
                         onClick={() => addBot(guild.id)}
-                        className="w-full rounded-xl border border-blue-400/30 bg-blue-500/10 px-5 py-3 text-sm font-bold text-blue-300 transition hover:border-blue-400 hover:bg-blue-500/20"
+                        className="zenox-add-bot-button w-full rounded-xl px-5 py-3 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111A2B]"
                       >
                         + إضافة ZENOX إلى السيرفر
                       </button>
