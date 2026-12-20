@@ -1,6 +1,7 @@
 
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
+import { db } from "@repo/database";
 
 export const dynamic = "force-dynamic";
 
@@ -94,27 +95,48 @@ export async function GET(request: NextRequest) {
     const allGuilds =
       (await discordResponse.json()) as DiscordGuild[];
 
-    const manageableGuilds = allGuilds
-      .filter(canManageGuild)
-      .map((guild) => {
-        const iconExtension = guild.icon?.startsWith("a_")
-          ? "gif"
-          : "png";
+    const manageableGuilds = allGuilds.filter(canManageGuild);
+    const guildIds = manageableGuilds.map((guild) => guild.id);
 
-        return {
-          id: guild.id,
-          name: guild.name,
-          owner: guild.owner,
-          iconUrl: guild.icon
-            ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${iconExtension}?size=128`
-            : null,
-        };
-      });
+    const storedGuilds = guildIds.length
+      ? await db.guild.findMany({
+          where: {
+            id: { in: guildIds },
+          },
+          select: {
+            id: true,
+            botPresent: true,
+          },
+        })
+      : [];
+
+    const botPresence = new Map<string, boolean>(
+      storedGuilds.map((guild) => [
+        guild.id,
+        guild.botPresent,
+      ])
+    );
+
+    const guilds = manageableGuilds.map((guild) => {
+      const iconExtension = guild.icon?.startsWith("a_")
+        ? "gif"
+        : "png";
+
+      return {
+        id: guild.id,
+        name: guild.name,
+        owner: guild.owner,
+        iconUrl: guild.icon
+          ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${iconExtension}?size=128`
+          : null,
+        botPresent: botPresence.get(guild.id) ?? null,
+      };
+    });
 
     return NextResponse.json(
       {
-        total: manageableGuilds.length,
-        guilds: manageableGuilds,
+        total: guilds.length,
+        guilds,
       },
       {
         headers: {
@@ -122,7 +144,9 @@ export async function GET(request: NextRequest) {
         },
       }
     );
-  } catch {
+  } catch (error) {
+    console.error("[ZENOX] Guild fetch error:", error);
+
     return NextResponse.json(
       { error: "unexpected_server_error" },
       { status: 500 }
