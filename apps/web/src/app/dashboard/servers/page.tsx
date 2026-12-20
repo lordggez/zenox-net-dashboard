@@ -82,7 +82,7 @@ export default function ServerSelectionPage() {
       className="min-h-screen bg-[#090E1C] text-white"
     >
       <style>{`
-        @keyframes zenoxAddBotGradient {
+        @keyframes zenox-gradient-flow {
           0% {
             background-position: 0% 50%;
           }
@@ -94,53 +94,91 @@ export default function ServerSelectionPage() {
           }
         }
 
-        @keyframes zenoxAddBotGlow {
+        @keyframes zenox-shine {
+          0% {
+            transform: translateX(-180%) skewX(-22deg);
+          }
+          100% {
+            transform: translateX(450%) skewX(-22deg);
+          }
+        }
+
+        @keyframes zenox-glow {
           0%, 100% {
-            box-shadow:
-              0 0 10px rgba(34, 197, 94, 0.12),
-              0 4px 15px rgba(22, 163, 74, 0.10);
+            box-shadow: 0 3px 12px rgba(34,197,94,.16);
           }
           50% {
             box-shadow:
-              0 0 22px rgba(34, 197, 94, 0.28),
-              0 4px 24px rgba(22, 163, 74, 0.20);
+              0 3px 22px rgba(34,197,94,.32),
+              0 0 12px rgba(187,247,208,.25);
           }
         }
 
-        .zenox-add-bot-button {
-          background-image: linear-gradient(
-            115deg,
-            #f0fff4 0%,
-            #bbf7d0 20%,
-            #4ade80 42%,
-            #16a34a 60%,
-            #dcfce7 80%,
-            #86efac 100%
+        .zenox-add-button {
+          position: relative;
+          isolation: isolate;
+          overflow: hidden;
+          min-height: 44px;
+          background: linear-gradient(
+            110deg,
+            #F0FFF4 0%,
+            #BBF7D0 20%,
+            #4ADE80 42%,
+            #16A34A 60%,
+            #ECFDF5 80%,
+            #86EFAC 100%
           );
-          background-size: 250% 250%;
+          background-size: 300% 300%;
           background-position: 0% 50%;
+          color: #064E3B;
+          border: 1px solid rgba(187,247,208,.8);
           animation:
-            zenoxAddBotGradient 4s ease-in-out infinite,
-            zenoxAddBotGlow 3s ease-in-out infinite;
-          color: #064e3b;
-          border: 1px solid rgba(187, 247, 208, 0.65);
-          transition:
-            transform 200ms ease,
-            filter 200ms ease;
+            zenox-gradient-flow 3s ease-in-out infinite,
+            zenox-glow 2.5s ease-in-out infinite;
+          transition: filter .2s ease, transform .2s ease;
         }
 
-        .zenox-add-bot-button:hover {
+        .zenox-add-button::after {
+          content: "";
+          position: absolute;
+          z-index: 0;
+          top: -50%;
+          bottom: -50%;
+          left: 0;
+          width: 28%;
+          pointer-events: none;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255,255,255,.25),
+            rgba(255,255,255,.95),
+            rgba(255,255,255,.25),
+            transparent
+          );
+          animation: zenox-shine 2.2s ease-in-out infinite;
+        }
+
+        .zenox-add-button > span {
+          position: relative;
+          z-index: 1;
+        }
+
+        .zenox-add-button:hover {
           filter: brightness(1.08);
           transform: translateY(-2px);
         }
 
-        .zenox-add-bot-button:active {
-          transform: translateY(0);
+        .zenox-add-button:active {
+          transform: scale(.98);
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .zenox-add-bot-button {
+          .zenox-add-button,
+          .zenox-add-button::after {
             animation: none;
+          }
+
+          .zenox-add-button {
             background-position: 50% 50%;
           }
         }
@@ -271,7 +309,7 @@ export default function ServerSelectionPage() {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 flex-col gap-3 sm:min-w-[190px] sm:items-end">
+                  <div className="flex shrink-0 flex-col gap-3 sm:min-w-[210px] sm:items-end">
                     <span
                       className={`inline-flex items-center gap-2 self-start rounded-full border px-4 py-2 text-xs font-bold sm:self-end ${
                         guild.botPresent === true
@@ -303,16 +341,16 @@ export default function ServerSelectionPage() {
                         onClick={() =>
                           router.push(`/dashboard/${guild.id}`)
                         }
-                        className="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold transition hover:bg-blue-500"
+                        className="w-full rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold transition hover:bg-blue-500"
                       >
                         فتح لوحة السيرفر ←
                       </button>
                     ) : (
                       <button
                         onClick={() => addBot(guild.id)}
-                        className="zenox-add-bot-button w-full rounded-xl px-5 py-3 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111A2B]"
+                        className="zenox-add-button w-full rounded-xl px-4 py-2.5 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111A2B]"
                       >
-                        + إضافة ZENOX إلى السيرفر
+                        <span>+ إضافة ZENOX إلى السيرفر</span>
                       </button>
                     )}
                   </div>
