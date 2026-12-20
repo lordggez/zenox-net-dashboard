@@ -76,6 +76,8 @@ export default function ServerSelectionPage() {
   }
 
   function renderServerCard(guild: Guild) {
+    const isAdded = guild.botPresent === true;
+
     const content = (
       <>
         <div className="zenox-server-info">
@@ -101,7 +103,7 @@ export default function ServerSelectionPage() {
         </div>
 
         <div className="zenox-server-action">
-          {guild.botPresent === true ? (
+          {isAdded ? (
             <span className="zenox-added-badge">
               <span className="zenox-added-dot" />
               Added
@@ -117,15 +119,22 @@ export default function ServerSelectionPage() {
               </span>
             </div>
           ) : (
-            <span className="zenox-pending">
-              Pending verification
-            </span>
+            <div className="zenox-not-added-group">
+              <span className="zenox-pending">
+                Pending verification
+              </span>
+
+              <span className="zenox-add-text">
+                + Add ZENOX
+              </span>
+            </div>
           )}
         </div>
       </>
     );
 
-    if (guild.botPresent === true) {
+    // Bot confirmed present: open server dashboard.
+    if (isAdded) {
       return (
         <Link
           key={guild.id}
@@ -138,29 +147,20 @@ export default function ServerSelectionPage() {
       );
     }
 
-    if (guild.botPresent === false) {
-      return (
-        <a
-          key={guild.id}
-          href={getAddBotUrl(guild.id)}
-          className="zenox-server-card"
-          aria-label={`Add ZENOX to ${guild.name}`}
-        >
-          {content}
-        </a>
-      );
-    }
-
+    // Bot absent OR not verified: open Discord authorization.
     return (
-      <div
+      <a
         key={guild.id}
-        className="zenox-server-card zenox-server-pending"
-        tabIndex={0}
-        role="group"
-        aria-label={`Pending verification for ${guild.name}`}
+        href={getAddBotUrl(guild.id)}
+        className="zenox-server-card"
+        aria-label={
+          guild.botPresent === false
+            ? `Add ZENOX to ${guild.name}`
+            : `Verify or add ZENOX to ${guild.name}`
+        }
       >
         {content}
-      </div>
+      </a>
     );
   }
 
@@ -210,7 +210,6 @@ export default function ServerSelectionPage() {
           width: 100%;
           min-width: 0;
           min-height: 96px;
-          height: auto;
           padding: 18px 20px;
 
           display: flex;
@@ -227,6 +226,8 @@ export default function ServerSelectionPage() {
           text-decoration: none;
           text-align: left;
           direction: ltr;
+
+          cursor: pointer;
 
           transition:
             border-color 200ms ease,
@@ -258,13 +259,10 @@ export default function ServerSelectionPage() {
           flex-shrink: 0;
           overflow: hidden;
           border-radius: 50%;
-
           display: grid;
           place-items: center;
-
           background: #071320;
           border: 1px solid #1a3552;
-
           color: #dbeafe;
           font-size: 13px;
           font-weight: 700;
@@ -346,7 +344,6 @@ export default function ServerSelectionPage() {
           font-size: 12px;
           font-weight: 600;
           white-space: nowrap;
-
           background: linear-gradient(
             100deg,
             #ffffff 0%,
@@ -354,7 +351,6 @@ export default function ServerSelectionPage() {
             #4ade80 72%,
             #16a34a 100%
           );
-
           background-clip: text;
           -webkit-background-clip: text;
           color: transparent;
@@ -370,10 +366,6 @@ export default function ServerSelectionPage() {
           color: #a5b4c3;
           font-size: 11.5px;
           white-space: nowrap;
-        }
-
-        .zenox-server-pending {
-          cursor: default;
         }
 
         .zenox-loading,
