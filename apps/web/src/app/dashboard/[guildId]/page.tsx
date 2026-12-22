@@ -1,36 +1,15 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 type PageId =
-  | "overview"
-  | "moderation"
-  | "channel-locks"
-  | "protection"
-  | "logs"
-  | "tickets"
-  | "forms"
-  | "points"
-  | "shop"
-  | "welcome"
-  | "giveaways"
-  | "suggestions"
-  | "roles"
-  | "embeds"
-  | "media"
-  | "server-messages"
-  | "tempvoice"
-  | "notifications"
-  | "stats"
-  | "builder"
-  | "commands"
-  | "custom-commands"
-  | "voting"
-  | "backups"
-  | "premium"
-  | "settings";
+  | "overview" | "moderation" | "channel-locks" | "protection"
+  | "logs" | "tickets" | "forms" | "points" | "shop" | "welcome"
+  | "giveaways" | "suggestions" | "roles" | "embeds" | "media"
+  | "server-messages" | "tempvoice" | "notifications" | "stats"
+  | "builder" | "commands" | "custom-commands" | "voting"
+  | "backups" | "premium" | "settings";
 
 type Guild = {
   id: string;
@@ -44,12 +23,34 @@ type DashboardItem = {
   title: string;
 };
 
-type DashboardGroup = {
-  title: string;
-  items: DashboardItem[];
+type WelcomeConfig = {
+  welcomeEnabled: boolean;
+  welcomeChannelId: string;
+  welcomeMessage: string;
+  goodbyeEnabled: boolean;
+  goodbyeChannelId: string;
+  goodbyeMessage: string;
 };
 
-const groups: DashboardGroup[] = [
+type SettingsResponse = {
+  success?: boolean;
+  error?: string;
+  settings?: {
+    enabled?: boolean;
+    config?: Partial<WelcomeConfig>;
+  };
+};
+
+const defaultWelcomeConfig: WelcomeConfig = {
+  welcomeEnabled: false,
+  welcomeChannelId: "",
+  welcomeMessage: "أهلاً بك في سيرفرنا! 🎉",
+  goodbyeEnabled: false,
+  goodbyeChannelId: "",
+  goodbyeMessage: "غادر أحد الأعضاء السيرفر. 👋",
+};
+
+const groups: { title: string; items: DashboardItem[] }[] = [
   {
     title: "الإدارة",
     items: [
@@ -113,11 +114,290 @@ function findPage(id: PageId): DashboardItem {
     if (item) return item;
   }
 
-  return {
-    id: "overview",
-    title: "نظرة عامة",
-    icon: "📊",
-  };
+  return { id: "overview", title: "نظرة عامة", icon: "📊" };
+}
+
+function WelcomeSettings({
+  guildId,
+  guildName,
+}: {
+  guildId: string;
+  guildName: string;
+}) {
+  const [config, setConfig] = useState<WelcomeConfig>(defaultWelcomeConfig);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const endpoint =
+    `/api/guilds/${encodeURIComponent(guildId)}/modules/welcome`;
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSettings() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        const data = (await response.json()) as SettingsResponse;
+
+        if (!response.ok) {
+          throw new Error(data.error || "تعذر تحميل الإعدادات.");
+        }
+
+        if (active) {
+          setConfig({
+            ...defaultWelcomeConfig,
+            ...(data.settings?.config ?? {}),
+          });
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "حدث خطأ غير متوقع."
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadSettings();
+
+    return () => {
+      active = false;
+    };
+  }, [endpoint]);
+
+  function updateConfig(patch: Partial<WelcomeConfig>) {
+    setConfig((current) => ({ ...current, ...patch }));
+    setSaved(false);
+  }
+
+  async function saveSettings() {
+    setSaving(true);
+    setError("");
+    setSaved(false);
+
+    try {
+      if (config.welcomeEnabled && !config.welcomeChannelId.trim()) {
+        throw new Error("أدخل Channel ID لقناة الترحيب.");
+      }
+
+      if (config.goodbyeEnabled && !config.goodbyeChannelId.trim()) {
+        throw new Error("أدخل Channel ID لقناة الخروج.");
+      }
+
+      const response = await fetch(endpoint, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enabled: config.welcomeEnabled || config.goodbyeEnabled,
+          config,
+        }),
+      });
+
+      const data = (await response.json()) as SettingsResponse;
+
+      if (!response.ok) {
+        throw new Error(data.error || "تعذر حفظ الإعدادات.");
+      }
+
+      setSaved(true);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "حدث خطأ أثناء الحفظ."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inputClass =
+    "mt-2 w-full rounded-xl border border-white/10 bg-[#0B1427] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/60";
+
+  function Toggle({
+    enabled,
+    onToggle,
+  }: {
+    enabled: boolean;
+    onToggle: () => void;
+  }) {
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        onClick={onToggle}
+        className={`relative h-7 w-12 rounded-full transition ${
+          enabled ? "bg-emerald-500" : "bg-slate-700"
+        }`}
+      >
+        <span
+          className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${
+            enabled ? "right-1" : "left-1"
+          }`}
+        />
+      </button>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-white/10 bg-[#10182B] p-8 text-center text-slate-400">
+        جاري تحميل إعدادات الترحيب...
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-blue-400/20 bg-blue-400/[0.05] p-5">
+        <p className="font-bold text-blue-200">إعدادات السيرفر الحالي</p>
+        <p className="mt-2 text-sm text-slate-400">{guildName}</p>
+        <p className="mt-1 text-xs text-slate-500">Guild ID: {guildId}</p>
+      </div>
+
+      {/* WELCOME */}
+      <section className="rounded-2xl border border-white/10 bg-[#10182B] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-400/10 text-2xl">
+              👋
+            </div>
+            <div>
+              <h3 className="font-bold">رسالة الترحيب</h3>
+              <p className="mt-1 text-xs text-slate-400">
+                تُرسل عند دخول عضو جديد.
+              </p>
+            </div>
+          </div>
+
+          <Toggle
+            enabled={config.welcomeEnabled}
+            onToggle={() =>
+              updateConfig({ welcomeEnabled: !config.welcomeEnabled })
+            }
+          />
+        </div>
+
+        <div className="mt-6">
+          <label className="text-sm font-medium text-slate-300">
+            Welcome Channel ID
+          </label>
+          <input
+            className={inputClass}
+            dir="ltr"
+            placeholder="مثال: 123456789012345678"
+            value={config.welcomeChannelId}
+            onChange={(e) =>
+              updateConfig({ welcomeChannelId: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="mt-5">
+          <label className="text-sm font-medium text-slate-300">
+            رسالة الترحيب
+          </label>
+          <textarea
+            className={inputClass}
+            rows={4}
+            value={config.welcomeMessage}
+            onChange={(e) =>
+              updateConfig({ welcomeMessage: e.target.value })
+            }
+            placeholder="اكتب رسالة الترحيب..."
+          />
+        </div>
+      </section>
+
+      {/* GOODBYE */}
+      <section className="rounded-2xl border border-white/10 bg-[#10182B] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-rose-400/10 text-2xl">
+              🚪
+            </div>
+            <div>
+              <h3 className="font-bold">رسالة الخروج</h3>
+              <p className="mt-1 text-xs text-slate-400">
+                تُرسل عند مغادرة عضو للسيرفر.
+              </p>
+            </div>
+          </div>
+
+          <Toggle
+            enabled={config.goodbyeEnabled}
+            onToggle={() =>
+              updateConfig({ goodbyeEnabled: !config.goodbyeEnabled })
+            }
+          />
+        </div>
+
+        <div className="mt-6">
+          <label className="text-sm font-medium text-slate-300">
+            Goodbye Channel ID
+          </label>
+          <input
+            className={inputClass}
+            dir="ltr"
+            placeholder="مثال: 123456789012345678"
+            value={config.goodbyeChannelId}
+            onChange={(e) =>
+              updateConfig({ goodbyeChannelId: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="mt-5">
+          <label className="text-sm font-medium text-slate-300">
+            رسالة الخروج
+          </label>
+          <textarea
+            className={inputClass}
+            rows={4}
+            value={config.goodbyeMessage}
+            onChange={(e) =>
+              updateConfig({ goodbyeMessage: e.target.value })
+            }
+            placeholder="اكتب رسالة الخروج..."
+          />
+        </div>
+      </section>
+
+      <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.05] p-4 text-xs leading-6 text-amber-200/80">
+        ℹ️ أدخل Channel ID لكل قناة. هذه الخطوة تحفظ الإعدادات في Neon؛
+        إرسال الرسائل فعلياً من Kite سنربطه بعد إكمال الواجهة.
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300">
+          {error}
+        </div>
+      )}
+
+      {saved && (
+        <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-4 text-sm text-emerald-300">
+          ✅ تم حفظ إعدادات هذا السيرفر بنجاح.
+        </div>
+      )}
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={saveSettings}
+          disabled={saving}
+          className="rounded-xl bg-blue-600 px-7 py-3 text-sm font-bold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {saving ? "جاري الحفظ..." : "💾 حفظ الإعدادات"}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export default function GuildDashboard() {
@@ -137,7 +417,6 @@ export default function GuildDashboard() {
         const response = await fetch("/api/discord/guilds", {
           cache: "no-store",
         });
-
         const data = await response.json();
 
         if (!response.ok) {
@@ -149,18 +428,14 @@ export default function GuildDashboard() {
         );
 
         if (!found) {
-          throw new Error(
-            "هذا السيرفر غير موجود ضمن السيرفرات المتاحة لحسابك."
-          );
+          throw new Error("هذا السيرفر غير موجود ضمن السيرفرات المتاحة لحسابك.");
         }
 
         if (active) setGuild(found);
       } catch (err) {
         if (active) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "حدث خطأ غير متوقع."
+            err instanceof Error ? err.message : "حدث خطأ غير متوقع."
           );
         }
       } finally {
@@ -188,9 +463,7 @@ export default function GuildDashboard() {
         </div>
       ) : error ? (
         <div className="relative mx-auto max-w-xl p-10 text-center">
-          <h1 className="text-2xl font-bold text-red-300">
-            تعذر فتح السيرفر
-          </h1>
+          <h1 className="text-2xl font-bold text-red-300">تعذر فتح السيرفر</h1>
           <p className="mt-4 text-slate-400">{error}</p>
           <a
             href="/dashboard/servers"
@@ -207,9 +480,7 @@ export default function GuildDashboard() {
                 Z
               </div>
               <div>
-                <p className="text-sm font-black">
-                  么 ᴢᴇɴᴏx・ɴᴇᴛ 么
-                </p>
+                <p className="text-sm font-black">么 ᴢᴇɴᴏx・ɴᴇᴛ 么</p>
                 <p className="mt-1 text-[9px] tracking-widest text-blue-300">
                   NEXUS CONTROL
                 </p>
@@ -221,7 +492,6 @@ export default function GuildDashboard() {
                 <p className="mb-3 px-3 text-xs font-bold text-blue-300/70">
                   {group.title}
                 </p>
-
                 <div className="space-y-1">
                   {group.items.map((item) => (
                     <button
@@ -256,7 +526,6 @@ export default function GuildDashboard() {
                     {guild.name.slice(0, 1)}
                   </div>
                 )}
-
                 <div>
                   <p className="text-sm font-bold">{guild.name}</p>
                   <p className="mt-1 text-[10px] text-slate-500">
@@ -283,9 +552,7 @@ export default function GuildDashboard() {
                     ? "مرحباً بك في لوحة السيرفر"
                     : `${current.icon} ${current.title}`}
                 </h1>
-                <p className="mt-4 text-sm text-blue-100/60">
-                  {guild.name}
-                </p>
+                <p className="mt-4 text-sm text-blue-100/60">{guild.name}</p>
               </div>
 
               {activePage === "overview" ? (
@@ -331,7 +598,7 @@ export default function GuildDashboard() {
                       </h2>
                       <p className="mt-4 text-sm leading-8 text-slate-300">
                         تم التحقق من صلاحية حسابك للوصول إلى هذا السيرفر.
-                        لكن اتصال إعدادات البوت مع Kite لم يكتمل بعد.
+                        ربط تنفيذ الأنظمة مع Kite قيد الإعداد.
                       </p>
                       <span className="mt-4 inline-flex rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-300">
                         بانتظار ربط Kite
@@ -339,6 +606,8 @@ export default function GuildDashboard() {
                     </div>
                   </div>
                 </>
+              ) : activePage === "welcome" ? (
+                <WelcomeSettings guildId={guild.id} guildName={guild.name} />
               ) : (
                 <div className="rounded-2xl border border-white/10 bg-[#10182B] p-6 md:p-8">
                   <div className="flex items-center gap-4">
@@ -355,11 +624,10 @@ export default function GuildDashboard() {
 
                   <div className="mt-8 rounded-xl border border-blue-400/20 bg-blue-400/[0.05] p-5">
                     <p className="font-bold text-blue-200">
-                      واجهة القسم جاهزة للتطوير
+                      هذا القسم قيد التطوير
                     </p>
                     <p className="mt-3 text-sm leading-8 text-slate-400">
-                      سنضيف إعدادات هذه الميزة ونربطها ببوت ZENOX على Kite.
-                      لن نعرض تغييرات وهمية على أنها محفوظة.
+                      سنربط إعدادات هذا النظام بقاعدة البيانات وبوت ZENOX.
                     </p>
                   </div>
                 </div>
